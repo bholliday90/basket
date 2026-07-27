@@ -42,6 +42,22 @@ async function fetchAllPrices() {
             
             const normalizedData = await connector.fetchPrice(product);
             
+            // Check if latest price in prices table is different
+            const latestPriceRows = query(`
+              SELECT price FROM prices 
+              WHERE product_id = '${normalizedData.product_id}' 
+                AND store_id = '${normalizedData.store_id}'
+              ORDER BY fetched_at DESC LIMIT 1
+            `);
+            
+            let priceChanged = true;
+            if (latestPriceRows && latestPriceRows.length > 0) {
+              const latestPrice = latestPriceRows[0].price;
+              if (latestPrice === normalizedData.price) {
+                priceChanged = false;
+              }
+            }
+
             // Insert the price record into the database
             const priceId = crypto.randomUUID();
             query(`
@@ -55,6 +71,20 @@ async function fetchAllPrices() {
                 CURRENT_TIMESTAMP
               )
             `);
+
+            if (priceChanged) {
+              query(`
+                INSERT INTO price_history (product_id, store_id, price, unit_price, fetched_at)
+                VALUES (
+                  '${normalizedData.product_id}', 
+                  '${normalizedData.store_id}', 
+                  ${normalizedData.price}, 
+                  ${normalizedData.unit_price}, 
+                  CURRENT_TIMESTAMP
+                )
+              `);
+              console.log(`[Scheduler] Price changed (or first seen) for [${product.name}] at [${store.name}], added entry to price_history.`);
+            }
             
             console.log(`[Scheduler] Saved price: $${normalizedData.price} (unit: $${normalizedData.unit_price}/${normalizedData.unit}) for [${product.name}] at [${store.name}].`);
             

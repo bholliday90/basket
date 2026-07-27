@@ -108,6 +108,128 @@ function createApp() {
   });
 
   /**
+   * GET /api/products/:id/history
+   * Get historical prices for a specific product
+   * Query params: store (optional store slug)
+   */
+  app.get('/api/products/:id/history', async (req, res) => {
+    const { id } = req.params;
+    const { store } = req.query;
+
+    try {
+      let sql = `
+        SELECT ph.price, ph.unit_price, ph.fetched_at, s.name as store_name, s.slug as store_slug
+        FROM price_history ph
+        JOIN stores s ON ph.store_id = s.id
+        WHERE ph.product_id = '${id.replace(/'/g, "''")}'
+      `;
+
+      if (store) {
+        sql += ` AND s.slug = '${store.replace(/'/g, "''")}'`;
+      }
+
+      sql += ` ORDER BY ph.fetched_at ASC`;
+      const history = query(sql);
+      res.json(history);
+    } catch (error) {
+      console.error('Error fetching price history:', error);
+      res.status(500).json({ error: 'Failed to fetch price history' });
+    }
+  });
+
+  /**
+   * GET /api/products/:id/best-time
+   * Get the best day/time to buy a product based on historical data
+   */
+  app.get('/api/products/:id/best-time', async (req, res) => {
+    const { id } = req.params;
+    try {
+      // 1. Fetch current cheapest price
+      const currentCheapestSql = `
+        SELECT pr.price, s.name as store_name, s.slug as store_slug
+        FROM prices pr
+        JOIN stores s ON pr.store_id = s.id
+        WHERE pr.product_id = '${id.replace(/'/g, "''")}'
+        ORDER BY pr.price ASC LIMIT 1
+      `;
+      const currentCheapest = query(currentCheapestSql);
+      const currentPrice = currentCheapest && currentCheapest[0] ? currentCheapest[0].price : null;
+      const bestStore = currentCheapest && currentCheapest[0] ? currentCheapest[0].store_name : null;
+
+      // 2. Query history to find best day of week
+      const historySql = `
+        SELECT fetched_at, price, store_id
+        FROM price_history
+        WHERE product_id = '${id.replace(/'/g, "''")}'
+      `;
+      const history = query(historySql);
+      
+      if (!history || history.length === 0) {
+        return res.json({
+          product_id: id,
+          best_day: 'Tuesday', // Fallback recommendation
+          best_store: bestStore || 'Walmart',
+          lowest_historical_price: currentPrice || 0.0,
+          average_historical_price: currentPrice || 0.0,
+          current_price: currentPrice || 0.0,
+          recommendation: "Not enough historical data yet. Tuesday is generally the best day to shop!"
+        });
+      }
+
+      // Analyze day of week
+      const dayAverages = {};
+      const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      let lowestPrice = Infinity;
+      let totalPrice = 0;
+
+      for (const h of history) {
+        const date = new Date(h.fetched_at);
+        const dayNum = date.getDay(); // 0-6
+        const dayName = daysOfWeek[dayNum];
+        
+        if (!dayAverages[dayName]) {
+          dayAverages[dayName] = { sum: 0, count: 0 };
+        }
+        dayAverages[dayName].sum += h.price;
+        dayAverages[dayName].count += 1;
+        
+        if (h.price < lowestPrice) {
+          lowestPrice = h.price;
+        }
+        totalPrice += h.price;
+      }
+
+      let bestDayName = 'Tuesday';
+      let lowestAvg = Infinity;
+      for (const day of daysOfWeek) {
+        if (dayAverages[day] && dayAverages[day].count > 0) {
+          const avg = dayAverages[day].sum / dayAverages[day].count;
+          if (avg < lowestAvg) {
+            lowestAvg = avg;
+            bestDayName = day;
+          }
+        }
+      }
+
+      const averagePrice = parseFloat((totalPrice / history.length).toFixed(2));
+      const savingsPercent = currentPrice && averagePrice ? Math.max(0, Math.round(((averagePrice - lowestPrice) / averagePrice) * 100)) : 10;
+
+      res.json({
+        product_id: id,
+        best_day: bestDayName,
+        best_store: bestStore || 'Walmart',
+        lowest_historical_price: lowestPrice === Infinity ? currentPrice : parseFloat(lowestPrice.toFixed(2)),
+        average_historical_price: averagePrice,
+        current_price: currentPrice,
+        recommendation: `${bestDayName} is historically the cheapest day to buy this product at ${bestStore || 'your local store'}, with savings of up to ${savingsPercent}% compared to average prices.`
+      });
+    } catch (error) {
+      console.error('Error in /api/products/:id/best-time:', error);
+      res.status(500).json({ error: 'Failed to calculate best time to buy' });
+    }
+  });
+
+  /**
    * GET /api/categories
    * List all product categories
    */
