@@ -31,6 +31,17 @@ async function initDb() {
       FOREIGN KEY (store_id) REFERENCES stores (id)
     )`);
 
+    query(`CREATE TABLE IF NOT EXISTS price_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id TEXT NOT NULL,
+      store_id TEXT NOT NULL,
+      price REAL NOT NULL,
+      unit_price REAL NOT NULL,
+      fetched_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (product_id) REFERENCES products(id),
+      FOREIGN KEY (store_id) REFERENCES stores(id)
+    )`);
+
     console.log('Seeding stores...');
     const stores = [
       ['target-id', 'Target', 'target', 'https://www.target.com', 1],

@@ -67,11 +67,71 @@ for (const product of FALLBACK_PRODUCTS) {
   }
 }
 
+// Build in-memory price history (daily entries for the last 30 days)
+const FALLBACK_PRICE_HISTORY = [];
+let historyIdSeq = 1;
+const today = new Date();
+
+for (const product of FALLBACK_PRODUCTS) {
+  const prodSeed = seedFromName(product.id);
+  for (const store of FALLBACK_STORES) {
+    const storeSeed = seedFromName(store.slug);
+    const currentPrice = generatePrice(prodSeed, storeSeed);
+    
+    // Generate daily entries for the last 30 days
+    for (let dayOffset = 30; dayOffset >= 0; dayOffset--) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - dayOffset);
+      
+      // Calculate a deterministic fluctuation based on product and store seeds and dayOffset
+      const wave = Math.sin((prodSeed + storeSeed + dayOffset) * 0.4);
+      const noise = wave * (currentPrice * 0.1) + ((dayOffset % 5) - 2) * (currentPrice * 0.02);
+      const historicalPrice = parseFloat(Math.max(0.5, currentPrice + noise).toFixed(2));
+      
+      FALLBACK_PRICE_HISTORY.push({
+        id: historyIdSeq++,
+        product_id: product.id,
+        store_id: store.id,
+        price: historicalPrice,
+        unit_price: historicalPrice,
+        fetched_at: date.toISOString().split('T')[0]
+      });
+    }
+  }
+}
+
 /**
  * Fallback in-memory query for environments without team-db CLI.
  */
 function fallbackQuery(sql) {
   const lower = sql.toLowerCase().trim();
+
+  if (lower.includes('from price_history') || lower.includes('join price_history')) {
+    const prodMatch = sql.match(/product_id = '([^']+)'/i);
+    const storeMatch = sql.match(/store_id = '([^']+)'/i);
+    const storeSlugMatch = sql.match(/s\.slug = '([^']+)'/i) || sql.match(/store_slug = '([^']+)'/i);
+    
+    let results = FALLBACK_PRICE_HISTORY.map(ph => {
+      const storeObj = FALLBACK_STORES.find(s => s.id === ph.store_id);
+      return {
+        ...ph,
+        store_name: storeObj ? storeObj.name : '',
+        store_slug: storeObj ? storeObj.slug : ''
+      };
+    });
+
+    if (prodMatch) {
+      results = results.filter(h => h.product_id === prodMatch[1]);
+    }
+    if (storeMatch) {
+      results = results.filter(h => h.store_id === storeMatch[1]);
+    } else if (storeSlugMatch) {
+      results = results.filter(h => h.store_slug === storeSlugMatch[1]);
+    }
+
+    results.sort((a, b) => a.fetched_at.localeCompare(b.fetched_at));
+    return results;
+  }
 
   if (lower.includes('from stores')) {
     return FALLBACK_STORES.filter(s => s.active);
