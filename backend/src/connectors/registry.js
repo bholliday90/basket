@@ -3,9 +3,21 @@ const BaseConnector = require('./connector');
 // Map of store slug -> connector implementation.
 // As specific store connectors are implemented, register them here.
 const registry = {
-  'target': require('./target'),
-  'walmart': require('./walmart'),
-  'kroger': require('./kroger'),
+  get 'target'() {
+    return require('./target-api');
+  },
+  get 'walmart'() {
+    if (process.env.WALMART_API_KEY && process.env.AFFILIATE_ID_WALMART) {
+      return require('./walmart-api');
+    }
+    return require('./walmart');
+  },
+  get 'kroger'() {
+    if (process.env.KROGER_CLIENT_ID && process.env.KROGER_CLIENT_SECRET) {
+      return require('./kroger-api');
+    }
+    return require('./kroger');
+  },
   'aldi': require('./aldi'),
   'costco': require('./costco'),
   'sams-club': require('./sams-club'),
