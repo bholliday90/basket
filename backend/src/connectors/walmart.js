@@ -45,8 +45,8 @@ class WalmartConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Store modifier range based on store seed (Walmart specific: approx -2% modifier for low prices)
-    const storeModifier = 0.93 + ((storeSeed % 12) / 100);
+    // Walmart specific: -10% (everyday low prices) personality modifier
+    const storeModifier = 0.90;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

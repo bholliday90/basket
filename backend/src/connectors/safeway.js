@@ -43,8 +43,8 @@ class SafewayConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Safeway specific: ~0% modifier (standard pricing)
-    const storeModifier = 1.00;
+    // Safeway specific: +3% (standard) personality modifier
+    const storeModifier = 1.03;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

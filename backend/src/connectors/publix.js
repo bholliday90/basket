@@ -43,8 +43,8 @@ class PublixConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Publix specific: ~+2% modifier (slightly premium pricing)
-    const storeModifier = 1.02;
+    // Publix specific: +5% (premium regional) personality modifier
+    const storeModifier = 1.05;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

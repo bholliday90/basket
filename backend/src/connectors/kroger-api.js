@@ -127,6 +127,13 @@ class KrogerApiConnector extends BaseConnector {
       return this.simulatedConnector.generateSimulatedPrice(product);
     }
   }
+
+  /**
+   * Generates simulated price by proxying to the simulated connector
+   */
+  generateSimulatedPrice(product) {
+    return this.simulatedConnector.generateSimulatedPrice(product);
+  }
 }
 
 module.exports = KrogerApiConnector;

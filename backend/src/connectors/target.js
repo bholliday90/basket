@@ -45,8 +45,8 @@ class TargetConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Store modifier range based on store seed (Target specific: approx +3% modifier)
-    const storeModifier = 0.98 + ((storeSeed % 15) / 100);
+    // Target specific: +2% (slightly premium) personality modifier
+    const storeModifier = 1.02;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

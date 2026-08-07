@@ -43,8 +43,8 @@ class EdwardsConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Edwards Cash Saver specific: ~-5% modifier (discount grocery)
-    const storeModifier = 0.95;
+    // Edwards Cash Saver specific: -8% (cash saver) personality modifier
+    const storeModifier = 0.92;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 
