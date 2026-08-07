@@ -43,8 +43,8 @@ class TraderJoesConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Trader Joe's specific: ~-2% modifier (known for good value)
-    const storeModifier = 0.98;
+    // Trader Joe's specific: -5% (value specialty) personality modifier
+    const storeModifier = 0.95;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

@@ -45,8 +45,8 @@ class AldiConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Store modifier range based on store seed (Aldi specific: approx -6% modifier for budget-friendly values)
-    const storeModifier = 0.88 + ((storeSeed % 10) / 100);
+    // Aldi specific: -15% (budget leader) personality modifier
+    const storeModifier = 0.85;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

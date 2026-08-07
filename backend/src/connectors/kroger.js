@@ -44,8 +44,11 @@ class KrogerConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Store modifier range based on store seed (Kroger specific: approx -1% modifier)
-    const storeModifier = 0.94 + ((storeSeed % 14) / 100);
+    // Kroger specific: -3% personality modifier with occasional deep sales (-18%)
+    let storeModifier = 0.97;
+    if (prodSeed % 4 === 0) {
+      storeModifier = 0.82;
+    }
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

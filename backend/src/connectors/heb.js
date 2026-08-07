@@ -43,8 +43,8 @@ class HebConnector extends BaseConnector {
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // H-E-B specific: ~-3% modifier (value-oriented pricing)
-    const storeModifier = 0.97;
+    // H-E-B specific: -2% (Texas value) personality modifier
+    const storeModifier = 0.98;
     
     const price = parseFloat((basePrice * storeModifier).toFixed(2));
 

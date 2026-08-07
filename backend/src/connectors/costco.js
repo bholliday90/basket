@@ -40,21 +40,22 @@ class CostcoConnector extends BaseConnector {
    */
   generateSimulatedPrice(product) {
     const prodSeed = (product.id || product.name || '').split('').reduce((sum, c) => sum + c.charCodeAt(0), 0);
-    const storeSeed = this.storeSlug.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0);
     
     // Base price range: $1.50 to $15.50 based on product seed
     const basePrice = 1.50 + (prodSeed % 14);
     
-    // Store modifier range based on store seed (Costco specific: approx -10% modifier for bulk items)
-    const storeModifier = 0.82 + ((storeSeed % 12) / 100);
+    // Costco specific: -20% personality modifier with bulk quantity adjustment
+    const bulkMultiplier = 2 + (prodSeed % 3); // will be 2, 3, or 4
+    const storeModifier = 0.80; // -20%
     
-    const price = parseFloat((basePrice * storeModifier).toFixed(2));
+    const price = parseFloat((basePrice * bulkMultiplier * storeModifier).toFixed(2));
+    const name = `${bulkMultiplier} pack ${product.name}`;
 
     return this.normalizeProductData({
       price,
-      name: product.name,
+      name,
       category: product.category,
-      unit: product.unit,
+      unit: `${bulkMultiplier} ct`,
       image_url: product.image_url
     }, product);
   }
