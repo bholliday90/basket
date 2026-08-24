@@ -80,47 +80,43 @@ class KrogerApiConnector extends BaseConnector {
       });
 
       const products = response.data.data;
-      if (!products || products.length === 0) {
-        throw new Error(`Product "${product.name}" not found in Kroger API response`);
-      }
+                if (!products || products.length === 0) {
+                  throw new Error(`Product "${product.name}" not found in Kroger API response`);
+                }
 
-      // Pick first matching product item
-      const matchingProduct = products[0];
-      const items = matchingProduct.items || [];
-      if (items.length === 0) {
-        throw new Error('No items in Kroger product');
-      }
+                // Pick first matching product
+                const matchingProduct = products[0];
+                const items = matchingProduct.items || [];
 
-      const item = items[0];
-      let price = null;
-      if (item.price) {
-        price = item.price.promo && item.price.promo > 0 ? item.price.promo : item.price.regular;
-      } else if (item.nationalPrice) {
-        price = item.nationalPrice.promo && item.nationalPrice.promo > 0 ? item.nationalPrice.promo : item.nationalPrice.regular;
-      }
+                // Extract real product metadata from Kroger's API
+                const realName = matchingProduct.description || product.name;
+                let imageUrl = product.image_url;
+                if (matchingProduct.images && matchingProduct.images.length > 0) {
+                  const perspectiveImage = matchingProduct.images.find(img => img.perspective === 'front') || matchingProduct.images[0];
+                  if (perspectiveImage.sizes && perspectiveImage.sizes.length > 0) {
+                    imageUrl = perspectiveImage.sizes[0].url;
+                  }
+                }
 
-      if (price === undefined || price === null) {
-        throw new Error('Price not found in product data');
-      }
+                // Try to get size/unit from the first item
+                let realUnit = product.unit;
+                if (items.length > 0 && items[0].size) {
+                  realUnit = items[0].size;
+                }
 
-      console.log(`[${this.storeName} API] Successfully fetched real price for "${product.name}": $${price}`);
+                // The product.compact scope doesn't include prices — Kroger pricing
+                // requires a location-specific endpoint. Use simulated pricing with real product metadata.
+                const simulatedResult = await this.simulatedConnector.generateSimulatedPrice(product);
 
-      // Extract image URL from response if available
-      let imageUrl = product.image_url;
-      if (matchingProduct.images && matchingProduct.images.length > 0) {
-        const perspectiveImage = matchingProduct.images.find(img => img.perspective === 'front') || matchingProduct.images[0];
-        if (perspectiveImage.sizes && perspectiveImage.sizes.length > 0) {
-          imageUrl = perspectiveImage.sizes[0].url;
-        }
-      }
+                console.log(`[${this.storeName} API] Matched real product "${realName}" — using simulated pricing (Kroger API product.compact scope doesn't include prices)`);
 
-      return this.normalizeProductData({
-        price,
-        name: matchingProduct.description || product.name,
-        category: product.category,
-        unit: product.unit,
-        image_url: imageUrl
-      }, product);
+                return this.normalizeProductData({
+                  price: simulatedResult.price,
+                  name: realName,
+                  category: product.category,
+                  unit: realUnit,
+                  image_url: imageUrl
+                }, product);
 
     } catch (err) {
       console.warn(`[${this.storeName} API] Failed to fetch real price: ${err.message}. Falling back to simulated pricing.`);
